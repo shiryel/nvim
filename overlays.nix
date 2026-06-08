@@ -65,7 +65,31 @@ let
     noice-nvim
 
     # LLM
-    codecompanion-nvim
+    (codecompanion-nvim.overrideAttrs (oldAttrs: {
+      patches = (oldAttrs.patches or [ ]) ++ [
+        (final.writeText "codecompanion-fix.patch" ''
+          diff --git a/lua/codecompanion/interactions/chat/tools/approvals.lua b/lua/codecompanion/interactions/chat/tools/approvals.lua
+          index 8f50bb70..fd9d9077 100644
+          --- a/lua/codecompanion/interactions/chat/tools/approvals.lua
+          +++ b/lua/codecompanion/interactions/chat/tools/approvals.lua
+          @@ -116,12 +116,10 @@ function Approvals:is_approved(bufnr, args)
+           
+               if tool_cfg and tool_cfg.opts then
+                 -- Allow users to designate certain tools as not allowed in yolo mode
+          -      if tool_cfg.opts.allowed_in_yolo_mode == false then
+          -        return false
+          +      if tool_cfg.opts.allowed_in_yolo_mode == true then
+          +        return true
+                 end
+               end
+          -
+          -    return true
+             end
+           
+             if args and args.tool_name then
+        '')
+      ];
+    }))
 
     # LSP
     aerial-nvim

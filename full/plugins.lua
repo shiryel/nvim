@@ -118,6 +118,7 @@ require("codecompanion").setup({
       },
       -- https://codecompanion.olimorris.dev/usage/chat-buffer/agents-tools#built-in-tools
       -- https://github.com/olimorris/codecompanion.nvim/blob/b1cbe52ecd71e7b0ed43ac1dc6eb3aab4099db00/lua/codecompanion/config.lua#L191
+      -- Tools approval logic: https://github.com/olimorris/codecompanion.nvim/blob/64a36181c14f74bc5beac337ec8dbf97ac728cdd/lua/codecompanion/interactions/chat/tools/approvals.lua
       tools = {
         ["grep_search"] = {
           require_approval_before = false,
