@@ -30,7 +30,6 @@
     # Finders
     fzf # (fzf-vim)
     perl # (fzf-vim)
-    silver-searcher
     ripgrep
 
     # Language servers
