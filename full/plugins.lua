@@ -89,7 +89,7 @@ local default_adapter = "llamacpp"
 if vim.loop.os_uname().sysname == "Darwin" then
   default_adapter = {
     name = "claude_code",
-    model = "opus-4.8",
+    model = "fable-5",
   }
 end
 
