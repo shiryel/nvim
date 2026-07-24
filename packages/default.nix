@@ -34,7 +34,7 @@
 
     # Language servers
     efm-langserver # General Purpose LSP
-    (import ./expert.nix { inherit config; }) # elixir
+    beam29Packages.expert
     tailwindcss-language-server # TailwindCSS
     #nixd # Nix
     nil # Nix
