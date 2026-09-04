@@ -71,12 +71,12 @@ o.winborder = "rounded"
 -- highlight the current cursor line only on current buffer
 vim.api.nvim_create_autocmd('WinEnter', {
   callback = function()
-      vim.opt_local.cursorline = true
+    vim.opt_local.cursorline = true
   end,
 })
 vim.api.nvim_create_autocmd('WinLeave', {
   callback = function()
-      vim.opt_local.cursorline = false
+    vim.opt_local.cursorline = false
   end,
 })
 
@@ -104,6 +104,21 @@ do end
 -- Split / Diff
 o.splitbelow = true    -- default split below
 o.diffopt = "vertical" -- default diff split in the vertical
+
+o.winwidth = 100       -- min columns for the current window
+o.winheight = 25       -- min lines for the current window
+o.winminwidth = 10     -- floor for the *other* windows
+o.winminheight = 3
+o.equalalways = true   -- equalization when a split closes
+
+vim.api.nvim_create_autocmd("VimResized", {
+  callback = function()
+    local win = vim.api.nvim_get_current_win()
+    vim.cmd("noautocmd tabdo wincmd =")
+    -- tabdo ends on the last tab, this restores initial tab and window
+    vim.api.nvim_set_current_win(win)
+  end,
+})
 
 -- Searching
 o.incsearch = true  -- show when typing
