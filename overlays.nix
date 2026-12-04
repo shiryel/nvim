@@ -70,7 +70,6 @@ let
     # LSP
     aerial-nvim
     nvim-lspconfig # for Lsp* commands only
-    #vtsls # JS
     #flutter-tools-nvim # sets up dartls + flutter utils
 
     # COMPLETION

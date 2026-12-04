@@ -614,27 +614,30 @@ require("lsp-endhints").setup {
   autoEnableHints = true,
 }
 
-
 -- JS / TS LSP
 -- Replaces:
 -- - vscode-langservers-extracted
 -- - typescript-language-server
+-- - typescript-tools
 -- Requires: nodejs
-require("typescript-tools").setup {
+require("lspconfig").vtsls.setup({
   settings = {
-    separate_diagnostic_server = true, -- spawn additional tsserver instance to calculate diagnostics on it
-    publish_diagnostic_on = "insert_leave",
-    tsserver_max_memory = "auto",      -- memory limit in megabytes or "auto"(basically no limit)
-    tsserver_locale = "en",
-    complete_function_calls = false,
-    --tsserver_path = "${final.typescript}/lib/node_modules/typescript/lib/tsserver.js",
-    include_completions_with_insert_text = true,
-    -- CodeLens
-    -- WARNING: Experimental feature also in VSCode, because it might hit performance of server.
-    -- possible values: ("off"|"all"|"implementations_only"|"references_only")
-    --code_lens = "off",
-    -- by default code lenses are displayed on all referencable values and for some of you it can
-    -- be too much this option reduce count of them by removing member references from lenses
-    disable_member_code_lens = true,
-  }
-}
+    complete_function_calls = true, -- client-side (vtsls reads it at top level)
+    vtsls = {
+      -- one server for everything: diagnostics are pulled, no second tsserver
+      experimental = {
+        usePullDiagnostics = true,
+        completion = { enableServerSideFuzzyMatch = true },
+      },
+      -- use the TypeScript in the project's node_modules when present
+      autoUseWorkspaceTsdk = true,
+    },
+    typescript = {
+      locale = "en",
+      tsserver = { maxTsServerMemory = 8192 }, -- in MB
+      suggest = { completeFunctionCalls = false },
+      referencesCodeLens = { enabled = false, showOnAllFunctions = false },
+      implementationsCodeLens = { enabled = false },
+    },
+  },
+})

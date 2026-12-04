@@ -40,6 +40,7 @@
     nil # Nix
     #ccls # GCC
     #zls # Zig
+    #vtsls # JS
     rust-analyzer # Rust
     wgsl-analyzer # WGSL / WESL
     #python39Packages.gdtoolkit # GDScript
