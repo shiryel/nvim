@@ -451,6 +451,7 @@ require("spelunk").setup({
   enable_persist = true,
   enable_status_col_display = true,
   persist_by_git_branch = true,
+  fuzzy_search_provider = 'fzf-lua',
 })
 
 -- luasnip
@@ -476,16 +477,42 @@ nnoremap("<leader>gp", ":Neogit log<cr>", "Neogit push")
 -- diffview
 require("diffview").setup({
   enhanced_diff_hl = true,
+  hide_merge_artifacts = true, -- hide *.orig / *.BACKUP.* files during merges
+  clean_up_buffers = true,     -- on close, delete buffers diffview opened (only ones that weren't open before)
+  diffopt = { algorithm = "histogram", indent_heuristic = true },
+
   view = {
-    diff_view = {
-      layout = "diff2_vertical",
+    default = {
+      layout = "diff2_horizontal",
     },
     file_history = {
-      layout = "diff2_vertical",
+      layout = "diff2_horizontal",
     },
     merge_tool = {
-      layout = "diff4_mixed"
+      layout = "diff4_mixed",
     },
+    winfixbuf = true, -- LSP jumps, `gf`, quickfix etc. can't replace the buffer in a diff window
+    connector_ribbons = {
+      enabled = true,
+      style = "auto",
+      width = 3,
+    },
+    cycle_layouts = {
+      default = { "diff2_horizontal", "diff2_vertical" },
+      merge_tool = { "diff4_mixed", "diff3_horizontal", "diff3_mixed", "diff1_plain" },
+    },
+  },
+
+  file_panel = {
+    show_branch_name = true,
+  },
+
+  file_history_panel = {
+    stat_style = "both", -- "5, 3" plus a +++-- bar
+  },
+
+  persist_selections = {
+    enabled = true, -- remember which files you marked as reviewed across restarts
   },
 })
 

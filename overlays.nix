@@ -31,8 +31,8 @@ let
     src = prev.fetchFromGitHub {
       owner = "chrisgrieser";
       repo = "nvim-lsp-endhints";
-      rev = "7917c7af1ec345ca9b33e8dbcd3723fc15d023c0";
-      sha256 = "sha256-ZssCVWm7/4U7oAsEXB1JgLoSzcdAjXsO2wEDyS40/SQ=";
+      rev = "3224a1c1b2fe1b067049764a154d4d727425fa6d";
+      sha256 = "sha256-OYINp7BgZ108BnGGAiB9teis9TRIw4C+afX9rvByt2Q=";
     };
   };
 
@@ -42,10 +42,10 @@ let
     src = prev.fetchFromGitHub {
       owner = "EvWilson";
       repo = "spelunk.nvim";
-      rev = "553674609390156fb9d271f66fa501a1616e4052";
-      sha256 = "sha256-x2XsEtA94EGzpkX3D9w6JpdPUAUJiyyI47El54Acwic=";
+      rev = "d951385cdf704ed3185152894f80445147e517f0";
+      sha256 = "sha256-8Wi8m3wTsRz8GrgljWE0912N5Oi9pgcwT5iZXH9Rj9M=";
     };
-    dependencies = [ final.vimPlugins.plenary-nvim ];
+    doCheck = false;
   };
 
   base_plugins = with final.vimPlugins; [
@@ -118,8 +118,8 @@ in
       src = prev.fetchFromGitHub {
         owner = "ibhagwan";
         repo = "fzf-lua";
-        rev = "fb8c50ba62a0daa433b7ac2b78834f318322b879";
-        sha256 = "sha256-EaaWEyzJ5CDTQoxJiMUFKkfB59GG+/8nVQkFXquI150=";
+        rev = "eabc3960f3b6748f4d799ab7d5774538b5150f4c";
+        sha256 = "sha256-r11aJsR1MDV0RE0QKdodN4hekqGQUuG3GvnIhNIg/bs=";
       };
       doCheck = false;
     };
@@ -128,9 +128,9 @@ in
       version = "git";
       src = prev.fetchFromGitHub {
         owner = "dlyongemallo";
-        repo = "diffview.nvim";
-        rev = "e4871fdf697057e036690d6ad9ebba334711cfb6";
-        sha256 = "sha256-m1ErPWj/YP54g9ENoC8OWiogm2rNNbcbdMu4z4S0RrQ=";
+        repo = "diffview-plus.nvim";
+        rev = "85618f29e24d19aa03b289eb2037d05f23f866c2";
+        sha256 = "sha256-s5Qn6V2NE8PxFsbGGn0mbFQEUql/PN6ZBSLCi4bCxqw=";
       };
       doCheck = false;
     });
