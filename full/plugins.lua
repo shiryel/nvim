@@ -21,7 +21,6 @@ require("noice").setup({
     override = {
       ["vim.lsp.util.convert_input_to_markdown_lines"] = true,
       ["vim.lsp.util.stylize_markdown"] = true,
-      ["cmp.entry.get_documentation"] = true, -- requires hrsh7th/nvim-cmp
     },
     progress = { enabled = true },
     message = { enabled = true },
@@ -86,7 +85,7 @@ require("noice").setup({
 
 ---@type string|table
 local default_adapter = "llamacpp"
-if vim.loop.os_uname().sysname == "Darwin" then
+if vim.uv.os_uname().sysname == "Darwin" then
   default_adapter = {
     name = "claude_code",
     model = "fable-5",
@@ -102,7 +101,7 @@ require("codecompanion").setup({
       show_settings = true, -- Show LLM settings at the top of the chat buffer?
       keymaps = {
         send = {
-          modes = { n = { "<C-CR>", "<C-s>" }, i = { "<C-CR>", "<C-s>" } },
+          modes = { n = "<leader>ts", i = { "<C-CR>", "<C-s>" } },
           opts = {},
         },
         close = false
@@ -147,7 +146,9 @@ require("codecompanion").setup({
       },
       opts = {
         context_management = {
-          trigger = 0.9, -- percent of the context window
+          compaction = {
+            trigger = 0.9, -- percent of the context window
+          },
         },
       },
     },
@@ -285,8 +286,8 @@ vnoremap("<leader>ta", "<cmd>CodeCompanionChat Add<cr>", "Add selection to Chat"
 require("aerial").setup({
   on_attach = function(bufnr)
     -- Jump forwards/backwards with '{' and '}'
-    vim.keymap.set("n", "[[", "<cmd>AerialPrev<CR>", { buffer = bufnr, desc = "aerial: next" })
-    vim.keymap.set("n", "]]", "<cmd>AerialNext<CR>", { buffer = bufnr, desc = "aerial: prev" })
+    vim.keymap.set("n", "[[", "<cmd>AerialPrev<CR>", { buffer = bufnr, desc = "aerial: prev" })
+    vim.keymap.set("n", "]]", "<cmd>AerialNext<CR>", { buffer = bufnr, desc = "aerial: next" })
     vim.keymap.set("n", "<leader>A", "<cmd>AerialToggle!<CR>", { noremap = true, buffer = bufnr, desc = "toggle aerial" })
   end,
 })
@@ -472,9 +473,19 @@ require("neogit").setup({
 })
 nnoremap("<leader>gg", ":Neogit<cr>", "open Neogit")
 nnoremap("<leader>gl", ":Neogit log<cr>", "Neogit log")
-nnoremap("<leader>gp", ":Neogit log<cr>", "Neogit push")
+nnoremap("<leader>gp", ":Neogit push<cr>", "Neogit push")
 
 -- diffview
+local diffview_actions = require("diffview.actions")
+local diffview_conflict_keymaps = {
+  { "n", "[x",         false },
+  { "n", "]x",         false },
+  { "n", "dx",         false },
+  { "n", "<leader>cp", diffview_actions.prev_conflict,           { desc = "Jump to the previous conflict" } },
+  { "n", "<leader>cn", diffview_actions.next_conflict,           { desc = "Jump to the next conflict" } },
+  { "n", "<leader>cd", diffview_actions.conflict_choose("none"), { desc = "Delete the conflict region" } },
+}
+
 require("diffview").setup({
   enhanced_diff_hl = true,
   hide_merge_artifacts = true, -- hide *.orig / *.BACKUP.* files during merges
@@ -513,6 +524,18 @@ require("diffview").setup({
 
   persist_selections = {
     enabled = true, -- remember which files you marked as reviewed across restarts
+  },
+
+  keymaps = {
+    diff1 = diffview_conflict_keymaps,
+    diff3 = diffview_conflict_keymaps,
+    diff4 = diffview_conflict_keymaps,
+    file_panel = {
+      { "n", "[x",         false },
+      { "n", "]x",         false },
+      { "n", "<leader>cp", diffview_actions.prev_conflict, { desc = "Go to the previous conflict" } },
+      { "n", "<leader>cn", diffview_actions.next_conflict, { desc = "Go to the next conflict" } },
+    },
   },
 })
 
@@ -578,7 +601,6 @@ require("which-key").setup({
       suggestions = 20
     }
   },
-  ignore_missings = false
 })
 
 -- ccc-nvim
@@ -640,31 +662,3 @@ require("lsp-endhints").setup {
   },
   autoEnableHints = true,
 }
-
--- JS / TS LSP
--- Replaces:
--- - vscode-langservers-extracted
--- - typescript-language-server
--- - typescript-tools
--- Requires: nodejs
-require("lspconfig").vtsls.setup({
-  settings = {
-    complete_function_calls = true, -- client-side (vtsls reads it at top level)
-    vtsls = {
-      -- one server for everything: diagnostics are pulled, no second tsserver
-      experimental = {
-        usePullDiagnostics = true,
-        completion = { enableServerSideFuzzyMatch = true },
-      },
-      -- use the TypeScript in the project's node_modules when present
-      autoUseWorkspaceTsdk = true,
-    },
-    typescript = {
-      locale = "en",
-      tsserver = { maxTsServerMemory = 8192 }, -- in MB
-      suggest = { completeFunctionCalls = false },
-      referencesCodeLens = { enabled = false, showOnAllFunctions = false },
-      implementationsCodeLens = { enabled = false },
-    },
-  },
-})

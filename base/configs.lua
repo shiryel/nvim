@@ -69,6 +69,8 @@ o.lcs = "eol:\194\172,extends:\226\157\175,precedes:\226\157\174,tab:>-" -- the 
 o.winborder = "rounded"
 
 -- highlight the current cursor line only on current buffer
+-- (WinEnter doesn't fire for the first window, so start enabled)
+o.cursorline = true
 vim.api.nvim_create_autocmd('WinEnter', {
   callback = function()
     vim.opt_local.cursorline = true
@@ -98,8 +100,7 @@ o.writebackup = false     -- no make backup before overwriting
 o.swapfile = true         -- enable swapfile (dont use it with confidential information, that even root must not be able to acess!)
 o.hidden = true           -- buffer continue to exists when the file is abandoned
 o.history = 100           -- history of the : commands
-do end
-(o.path):append({ "**" }) -- list of directories which will be searched when using the |gf|, [f, ]f, ^Wf, |:find|, |:sfind|, |:tabfind| and other commands
+o.path:append({ "**" })   -- list of directories which will be searched when using the |gf|, [f, ]f, ^Wf, |:find|, |:sfind|, |:tabfind| and other commands
 
 -- Split / Diff
 o.splitbelow = true    -- default split below
@@ -167,7 +168,7 @@ end
 -- Folding
 -- (we use aerial to navigate and fold to handle HTML)
 o.foldmethod = "expr"
-o.foldexpr = "nvim_treesitter#foldexpr()"
+o.foldexpr = "v:lua.vim.treesitter.foldexpr()"
 o.foldenable = false -- use zi to togle folding
 o.foldlevelstart = 1 -- some folds closed when start editing (1)
 o.foldnestmax = 20   -- limit the folds in the indent and syntax
@@ -193,10 +194,11 @@ nnoremap("<c-up>", "<c-w><c-k>")
 nnoremap("<c-right>", "<c-w><c-l>")
 
 -- Buffer changes
-nnoremap("<c-b>", ":bp<cr>", "previous buffer")
-nnoremap("<c-B>", ":bn<cr>", "next buffer")
+nnoremap("<c-b>", ":bn<cr>", "next buffer")
+nnoremap("<c-s-b>", ":bp<cr>", "previous buffer")
 
 nnoremap("<Tab>", "gt", "next tab")
+nnoremap("<S-Tab>", "gT", "previous tab")
 
 -- Clipboard
 
@@ -236,25 +238,31 @@ nnoremap("<c-tab>", ":retab<cr>", "tabs to spaces")
 cnoremap("<down>", "wildmenumode() ? \"<c-n>\" : \"<down>\"", "down")
 cnoremap("<up>", "wildmenumode() ? \"<c-p>\" : \"<up>\"", "up")
 
-c("au BufRead,BufNewFile *.colortemplate set filetype=colortemplate")
+vim.filetype.add({
+  extension = {
+    colortemplate = "colortemplate",
+    fnl = "clojure",
+    slime = "elixir",
+    wesl = "wgsl",
+    yrl = "erlang",
+    xrl = "erlang",
+  },
+})
 
-c("au BufRead,BufNewFile *.fnl set filetype=clojure")
-c("au BufRead,BufNewFile *.ex set filetype=elixir")
-c("au BufRead,BufNewFile *.exs set filetype=elixir")
-c("au BufRead,BufNewFile *.slime set filetype=elixir")
-c("au BufRead,BufNewFile *.zig set filetype=zig")
-c("au BufRead,BufNewFile *.wesl set filetype=wgsl")
+local filetype_options = {
+  elm = { tabstop = 4, shiftwidth = 4, expandtab = true },
+  gdscript = { expandtab = false },
+}
 
-c("au FileType elm set tabstop=4")
-c("au FileType elm set shiftwidth=4")
-c("au FileType elm set expandtab")
-
-c("au FileType elm set tabstop=2")
-c("au FileType elm set shiftwidth=2")
-c("au FileType gdscript set noexpandtab")
-
-c("au BufNewFile,BufRead *.yrl set filetype=erlang")
-c("au BufNewFile,BufRead *.xrl set filetype=erlang")
+vim.api.nvim_create_autocmd("FileType", {
+  group = vim.api.nvim_create_augroup("filetype_options", { clear = true }),
+  pattern = vim.tbl_keys(filetype_options),
+  callback = function(ev)
+    for option, value in pairs(filetype_options[ev.match]) do
+      vim.bo[ev.buf][option] = value
+    end
+  end,
+})
 
 -- Netrw
 

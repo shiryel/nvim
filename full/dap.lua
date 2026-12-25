@@ -15,9 +15,9 @@ nnoremap("<leader>dB", dap.set_breakpoint, "Set breakpoint")
 nnoremap("<leader>dr", dap.repl.open, "Repl open")
 nnoremap("<leader>dl", dap.run_last, "Run last")
 nnoremap("<leader>dsl", function() dap.set_breakpoint(nil, nil, vim.fn.input("Log point message: ")) end,
-  "Set log loint message")
+  "Set log point message")
 nnoremap("<leader>dsc", function() dap.set_breakpoint(vim.fn.input("Breakpoint condition: ")) end,
-  "Set brealpoint condition")
+  "Set breakpoint condition")
 nnoremap("<leader>dn", dap.continue, "Continue")
 nnoremap("<leader>de", dap.step_over, "Step over")
 nnoremap("<F3>", dap.step_over, "Step over")
@@ -31,7 +31,7 @@ nnoremap("<leader>duf", function() widgets.centered_float(widgets.frames) end, "
 nnoremap("<leader>dus", function() widgets.centered_float(widgets.scopes) end, "Widgets Scopes")
 nnoremap("<leader>dui", dapui.toggle, "DAP UI toggle")
 nnoremap("<leader>dur", function() dapui.open({ reset = true }) end, "DAP UI reset")
-nnoremap("<leader>due", function() dapui.eval(vim.fn.input("Eval"), { enter = true }) end, "DAP UI eval")
+nnoremap("<leader>due", function() dapui.eval(vim.fn.input("Eval: "), { enter = true }) end, "DAP UI eval")
 
 local sign_define = vim.fn.sign_define
 sign_define("DapBreakpoint", { text = "", texthl = "DapBreakpoint" })
@@ -129,7 +129,7 @@ dap.adapters.rust_gdb = {
 dap.adapters.lldb = {
   type = "executable",
   name = "lldb",
-  command = "lldb-vscode",
+  command = "lldb-dap",
 }
 
 dap.configurations.rust = {

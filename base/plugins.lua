@@ -41,26 +41,30 @@ nnoremap("<leader>gs", fzf.git_status, "git status")
 nnoremap("<leader>gS", fzf.git_stash, "git stash")
 
 -- nvim-treesitter
-local _, treesitter_pattern = xpcall(require('nvim-treesitter').get_available, function() return '*' end)
+-- match every filetype and let vim.treesitter resolve the parser
 vim.api.nvim_create_autocmd('FileType', {
-  pattern = treesitter_pattern,
-  callback = function()
-    local buf = vim.api.nvim_get_current_buf()
-    local path = vim.fs.normalize(vim.api.nvim_buf_get_name(buf))
-
-    -- highlighting
-
+  group = vim.api.nvim_create_augroup("treesitter_start", { clear = true }),
+  callback = function(ev)
     -- some files are too big for treesitter to work...
-    -- ignore if > 3mb (size in bytes)
-    if (vim.fn.getfsize(path) < 3 * 1024 * 1024) then
-      pcall(vim.treesitter.start)
+    -- (the "bigfile" filetype misses files detected by exact name, like Cargo.lock)
+    if vim.fn.getfsize(vim.api.nvim_buf_get_name(ev.buf)) > 3 * 1024 * 1024 then
+      return
+    end
 
-      -- indentation
-      vim.bo.indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+    if not pcall(vim.treesitter.start, ev.buf) then
+      return
+    end
 
-      -- folds
-      vim.wo[0][0].foldexpr = 'v:lua.vim.treesitter.foldexpr()'
-      vim.wo[0][0].foldmethod = 'expr'
+    local lang = vim.treesitter.language.get_lang(vim.bo[ev.buf].filetype)
+    -- without an indents query nvim-treesitter only keeps the previous indent,
+    -- so leave the filetype's own indent script in place
+    if lang and vim.treesitter.query.get(lang, "indents") then
+      vim.bo[ev.buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+    end
+
+    for _, win in ipairs(vim.fn.win_findbuf(ev.buf)) do
+      vim.wo[win][0].foldexpr = 'v:lua.vim.treesitter.foldexpr()'
+      vim.wo[win][0].foldmethod = 'expr'
     end
   end
 })

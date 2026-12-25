@@ -29,7 +29,7 @@ local c = {
   fg = "#cac6ab",
 
   red = "#ff6f6f",
-  --red_gb = "#472d35", -- 18% on gray_4
+  red_bg = "#472d35", -- 18% on gray_4
   orange = "#e29588",
   yellow = "#e0da8d",
   yellow_bg = "#42413a", -- 18% on gray_4

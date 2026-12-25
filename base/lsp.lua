@@ -57,7 +57,26 @@ vim.api.nvim_create_autocmd({ "FileType" }, {
   end
 })
 
+-- DIAGNOSTICS --
+
+do
+  local function nnoremap(bind, command, desc)
+    return vim.keymap.set("n", bind, command, { silent = true, noremap = true, desc = desc })
+  end
+
+  local d = vim.diagnostic
+
+  nnoremap("<leader>dd", function() require('fzf-lua').diagnostics_document() end, "list buffer diagnostics")
+  nnoremap("<leader>dq", d.setloclist, "diagnostics to location list")
+  nnoremap("<leader>dh", function() d.enable(not d.is_enabled({ bufnr = 0 }), { bufnr = 0 }) end,
+    "toggle buffer diagnostics")
+  nnoremap("]d", function() d.jump({ count = vim.v.count1, float = true }) end, "next diagnostic")
+  nnoremap("[d", function() d.jump({ count = -vim.v.count1, float = true }) end, "previous diagnostic")
+end
+
 -- LSP --
+
+local document_highlight_group = vim.api.nvim_create_augroup("lsp_document_highlight", { clear = true })
 
 vim.api.nvim_create_autocmd('LspAttach', {
   callback = function(ev)
@@ -73,21 +92,6 @@ vim.api.nvim_create_autocmd('LspAttach', {
     local function voremap(bind, command, desc)
       return vim.keymap.set("v", bind, command, { buffer = buf, silent = true, noremap = true, desc = desc })
     end
-
-    -----------------
-    -- DIAGNOSTICS --
-    -----------------
-
-    -- :help vim.diagnostic.*
-    local d = vim.diagnostic
-
-    --noremap("<leader>qq", tb.diagnostics, "open diagnostics float window")
-    noremap("<leader>dd", fzf.diagnostics_document, "open diagnostics float window")
-    noremap("<leader>db", d.setloclist, "open diagnostics buffer")
-    noremap("<leader>ds", d.show, "show diagnostics")
-    noremap("<leader>dh", d.hide, "hide diagnostics")
-    noremap("<leader>dn", d.get_next, "get next diagnostic")
-    noremap("<leader>dp", d.get_prev, "get previous diagnostic")
 
     ---------------
     -- FORMATING --
@@ -133,7 +137,7 @@ vim.api.nvim_create_autocmd('LspAttach', {
 
     -- Lists all the references to the symbol under the cursor in the quickfix window
     if client:supports_method('textDocument/references') then
-      noremap("<leader>r", fzf.lsp_references, "list references to symbol")
+      noremap("grr", fzf.lsp_references, "list references to symbol")
     end
 
     -- Lists all the implementations for the symbol under the cursor in the
@@ -187,18 +191,17 @@ vim.api.nvim_create_autocmd('LspAttach', {
     -- highlight groups to be defined or you won't be able to see the actual
     -- highlights: hl-LspReferenceText, hl-LspReferenceRead, hl-LspReferenceWrite
     if client:supports_method('textDocument/documentHighlight') then
-      vim.api.nvim_create_augroup("lsp_document_highlight", { clear = true })
-      vim.api.nvim_clear_autocmds { buffer = buf, group = "lsp_document_highlight" }
+      vim.api.nvim_clear_autocmds { buffer = buf, group = document_highlight_group }
       vim.api.nvim_create_autocmd("CursorHold", {
         callback = b.document_highlight,
         buffer = buf,
-        group = "lsp_document_highlight",
+        group = document_highlight_group,
         desc = "Document Highlight",
       })
       vim.api.nvim_create_autocmd("CursorMoved", {
         callback = b.clear_references,
         buffer = buf,
-        group = "lsp_document_highlight",
+        group = document_highlight_group,
         desc = "Clear All the References",
       })
     end
@@ -209,16 +212,13 @@ vim.api.nvim_create_autocmd('LspAttach', {
 
     -- Add the folder at path to the workspace folders. If {path} is not
     -- provided, the user will be prompted for a path using |input()|
-    --if cap.foldingRangeProvider then
-    if client:supports_method('workspace/willCreateFiles') then
+    -- nvim tracks added folders even when the server ignores the change, and
+    -- then reuses this client for files under them
+    if client:supports_method('workspace/didChangeWorkspaceFolders') then
       noremap("<leader>wa", b.add_workspace_folder, "add workspace folder")
-    end
-    if client:supports_method('workspace/willDeleteFiles') then
       noremap("<leader>wd", b.remove_workspace_folder, "remove workspace folder")
     end
-    if client:supports_method('workspace/workspaceFolders') then
-      noremap("<leader>wl", b.list_workspace_folders, "list workspace folders")
-    end
+    noremap("<leader>wl", function() vim.print(b.list_workspace_folders()) end, "list workspace folders")
     -- Lists all symbols in the current workspace in the quickfix window.
     -- The list is filtered against {query}; if the argument is omitted from the
     -- call, the user is prompted to enter a string on the command line. An empty
@@ -228,35 +228,6 @@ vim.api.nvim_create_autocmd('LspAttach', {
     end
   end,
 })
-
------------
--- UTILS --
------------
--- from: https://github.com/neovim/nvim-lspconfig/blob/master/lua/lspconfig/util.lua
-
-local function root_pattern(...)
-  local patterns = M.tbl_flatten { ... }
-  return function(startpath)
-    startpath = M.strip_archive_subpath(startpath)
-    for _, pattern in ipairs(patterns) do
-      local match = M.search_ancestors(startpath, function(path)
-        for _, p in ipairs(vim.fn.glob(table.concat({ escape_wildcards(path), pattern }, '/'), true, true)) do
-          if vim.loop.fs_stat(p) then
-            return path
-          end
-        end
-      end)
-
-      if match ~= nil then
-        return match
-      end
-    end
-  end
-end
-
-local function find_git_ancestor(startpath)
-  return vim.fs.dirname(vim.fs.find('.git', { path = startpath, upward = true })[1])
-end
 
 ----------------
 -- LSP CONFIG --
@@ -679,84 +650,146 @@ vim.lsp.config.wgsl_analyzer = {
 }
 
 -- JS
---vim.lsp.config.eslint = {
---  cmd = { 'vscode-eslint-language-server', '--stdio' },
---  filetypes = {
---    'javascript',
---    'javascriptreact',
---    'javascript.jsx',
---    'typescript',
---    'typescriptreact',
---    'typescript.tsx',
---    'vue',
---    'svelte',
---    'astro',
---  },
---  root_markers = {
---    '.eslintrc',
---    '.eslintrc.js',
---    '.eslintrc.cjs',
---    '.eslintrc.yaml',
---    '.eslintrc.yml',
---    '.eslintrc.json',
---    'eslint.config.js',
---    'eslint.config.mjs',
---    'eslint.config.cjs',
---    'eslint.config.ts',
---    'eslint.config.mts',
---    'eslint.config.cts',
---  },
---  -- https://github.com/Microsoft/vscode-eslint#settings-options
---  settings = {
---    validate = 'on',
---    packageManager = nil,
---    useESLintClass = false,
---    experimental = {
---      useFlatConfig = false,
---    },
---    codeActionOnSave = {
---      enable = false,
---      mode = 'all',
---    },
---    format = true,
---    quiet = false,
---    onIgnoredFiles = 'off',
---    rulesCustomizations = {},
---    run = 'onType',
---    problems = {
---      shortenToSingleLine = false,
---    },
---    -- nodePath configures the directory in which the eslint server should start its node_modules resolution.
---    -- This path is relative to the workspace folder (root dir) of the server instance.
---    nodePath = '',
---    -- use the workspace folder location or the file location (if no workspace folder is open) as the working directory
---    workingDirectory = { mode = 'location' },
---    codeAction = {
---      disableRuleComment = {
---        enable = true,
---        location = 'separateLine',
---      },
---      showDocumentation = {
---        enable = true,
---      },
---    },
---  },
---}
+vim.lsp.config.vtsls = {
+  cmd = { 'vtsls', '--stdio' },
+  init_options = {
+    hostInfo = 'neovim',
+  },
+  filetypes = {
+    'javascript',
+    'javascriptreact',
+    'typescript',
+    'typescriptreact',
+  },
+  -- the nested list gives the lock files equal priority: the nearest one wins
+  root_markers = {
+    { 'package-lock.json', 'yarn.lock', 'pnpm-lock.yaml', 'bun.lockb', 'bun.lock' },
+    '.git',
+  },
+  settings = {
+    complete_function_calls = true, -- client-side (vtsls reads it at top level)
+    vtsls = {
+      -- one server for everything: diagnostics are pulled, no second tsserver
+      experimental = {
+        usePullDiagnostics = true,
+        completion = { enableServerSideFuzzyMatch = true },
+      },
+      -- use the TypeScript in the project's node_modules when present
+      autoUseWorkspaceTsdk = true,
+    },
+    typescript = {
+      locale = "en",
+      tsserver = { maxTsServerMemory = 8192 }, -- in MB
+      suggest = { completeFunctionCalls = false },
+      referencesCodeLens = { enabled = false, showOnAllFunctions = false },
+      implementationsCodeLens = { enabled = false },
+    },
+  },
+}
+
+vim.lsp.config.eslint = {
+  cmd = { 'vscode-eslint-language-server', '--stdio' },
+  filetypes = {
+    'javascript',
+    'javascriptreact',
+    'typescript',
+    'typescriptreact',
+    'vue',
+    'svelte',
+    'astro',
+  },
+  -- only start on projects that have an eslint config
+  workspace_required = true,
+  root_markers = {
+    '.eslintrc',
+    '.eslintrc.js',
+    '.eslintrc.cjs',
+    '.eslintrc.yaml',
+    '.eslintrc.yml',
+    '.eslintrc.json',
+    'eslint.config.js',
+    'eslint.config.mjs',
+    'eslint.config.cjs',
+    'eslint.config.ts',
+    'eslint.config.mts',
+    'eslint.config.cts',
+  },
+  -- https://github.com/Microsoft/vscode-eslint#settings-options
+  settings = {
+    validate = 'on',
+    useESLintClass = false,
+    experimental = {},
+    codeActionOnSave = {
+      enable = false,
+      mode = 'all',
+    },
+    format = true,
+    quiet = false,
+    onIgnoredFiles = 'off',
+    rulesCustomizations = {},
+    run = 'onType',
+    problems = {
+      shortenToSingleLine = false,
+    },
+    nodePath = '',
+    workingDirectory = { mode = 'auto' },
+    codeAction = {
+      disableRuleComment = {
+        enable = true,
+        location = 'separateLine',
+      },
+      showDocumentation = {
+        enable = true,
+      },
+    },
+  },
+  -- the server limits its eslint config lookup to this VSCode "workspaceFolder"
+  before_init = function(_, config)
+    if config.root_dir then
+      config.settings.workspaceFolder = {
+        uri = vim.uri_from_fname(config.root_dir),
+        name = vim.fs.basename(config.root_dir),
+      }
+    end
+  end,
+  -- requests the server sends to VSCode, which must be answered for it to run
+  handlers = {
+    ['eslint/openDoc'] = function(_, result)
+      if result then
+        vim.ui.open(result.url)
+      end
+      return {}
+    end,
+    ['eslint/confirmESLintExecution'] = function(_, result)
+      if result then
+        return 4 -- approved
+      end
+    end,
+    ['eslint/probeFailed'] = function()
+      vim.notify('ESLint probe failed.', vim.log.levels.WARN)
+      return {}
+    end,
+    ['eslint/noLibrary'] = function()
+      vim.notify('Unable to find ESLint library.', vim.log.levels.WARN)
+      return {}
+    end,
+  },
+}
 
 -- SVELTE
 vim.lsp.config.svelte = {
   cmd = { 'svelteserver', '--stdio' },
   filetypes = { 'svelte' },
-  root_markers = { 'package.json' },
+  root_markers = {
+    { 'package-lock.json', 'yarn.lock', 'pnpm-lock.yaml', 'bun.lockb', 'bun.lock', 'deno.lock' },
+    '.git',
+  },
 }
 
 -- TYPST
 vim.lsp.config.tinymist = {
   cmd = { 'tinymist' },
   filetypes = { 'typst' },
-  --root_dir = function(fname)
-  --  return lsp_util.root_pattern '.git' (fname) or lsp_util.path.dirname(fname)
-  --end
 }
 
 -- TERRAFORM
@@ -803,5 +836,6 @@ vim.lsp.enable({
   'svelte',
   'tinymist',
   'terraformls',
+  'vtsls',
   --'dartls',
 })

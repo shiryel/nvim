@@ -101,35 +101,28 @@ end
 ---Builds the ranger command to be executed with open().
 ---@return string
 local function get_absolute_argument()
-  -- Access the first argument passed to Neovim
-  local arg = vim.fn.argv(0) -- 0 is the index for the first argument
-
-  -- Get the absolute path of the argument
-  local absolute_path = vim.fn.fnamemodify(arg, ":p")
-
-  return absolute_path
+  return vim.fn.fnamemodify(vim.fn.argv(0), ":p")
 end
 
 local function build_ranger_cmd(select_current_file)
-  local selected_file = ""
-  if vim.fn.expand("%") then
-    selected_file = "'" .. vim.fn.expand("%") .. "'"
-  end
-  local selectfile_flag = select_current_file and " --selectfile=" .. selected_file or ""
+  local keybind_flags = create_ranger_cmd_flags(create_cmd_values(opts.keybinds))
   if select_current_file then
+    local current_file = vim.fn.expand("%")
+    local selectfile_flag = current_file ~= "" and "--selectfile=" .. vim.fn.shellescape(current_file) or ""
     return string.format(
       "ranger --choosefiles=%s %s %s",
       SELECTED_FILEPATH,
       selectfile_flag,
-      create_ranger_cmd_flags(create_cmd_values(opts.keybinds))
+      keybind_flags
     )
   else
-    vim.api.nvim_buf_delete(1, { force = true })
+    -- the directory buffer nvim was started with
+    vim.api.nvim_buf_delete(0, { force = true })
     return string.format(
-      "ranger  --choosefiles=%s %s %s",
+      "ranger --choosefiles=%s %s %s",
       SELECTED_FILEPATH,
-      create_ranger_cmd_flags(create_cmd_values(opts.keybinds)),
-      get_absolute_argument()
+      keybind_flags,
+      vim.fn.shellescape(get_absolute_argument())
     )
   end
 end
@@ -216,9 +209,8 @@ end
 ---@param select_current_file boolean|nil open ranger and select the current file. Defaults to true.
 function M.open(select_current_file)
   if vim.fn.executable("ranger") ~= 1 then
-    vim.api.nvim_err_write(
-      "ranger executable not found, please check that ranger is installed and is in your path\n"
-    )
+    vim.notify("ranger executable not found, please check that ranger is installed and is in your path",
+      vim.log.levels.ERROR)
     return
   end
 
@@ -231,7 +223,8 @@ function M.open(select_current_file)
   local cmd = build_ranger_cmd(select_current_file)
   local last_win = vim.api.nvim_get_current_win()
   open_win()
-  vim.fn.termopen(cmd, {
+  vim.fn.jobstart(cmd, {
+    term = true,
     on_exit = function()
       vim.api.nvim_win_close(0, true)
       vim.api.nvim_set_current_win(last_win)
@@ -269,7 +262,7 @@ function M.setup(user_opts)
     replace_netrw()
   end
   if opts.enable_cmds then
-    vim.cmd('command! Ranger lua require("ranger-nvim").open(true)')
+    vim.cmd('command! Ranger lua require("ranger").open(true)')
   end
 end
 
